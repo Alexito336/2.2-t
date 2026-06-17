@@ -1,79 +1,108 @@
-package com.example.myapplication
+﻿package com.example.myapplication
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 
-// 1. CLASE PRINCIPAL DE LA PANTALLA (Usa ComponentActivity para proyectos modernos)
-class MainActivity : ComponentActivity() {
+// 1. MODELO DE DATOS
+data class Producto(
+    val nombre: String,
+    val categoria: String?,
+    val precio: Double,
+    val existencia: Int
+)
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+// 2. ANALIZADOR DE INVENTARIO
+class InventarioAnalyzer {
+    private val productos = listOf(
+        Producto("Laptop Asus", "Electronica", 15499.0, 8),
+        Producto("Mouse Inalambrico", "Electronica", 350.0, 25),
+        Producto("Teclado Mecanico", "Electronica", 1200.0, 0),
+        Producto("Cafetera Oster", "Hogar", 899.0, 3),
+        Producto("Sarten T-Fal", "Hogar", 450.0, 12),
+        Producto("Licuadora Ninja", "Hogar", 2300.0, 1),
+        Producto("Camisa Casual", "Ropa", 599.0, 15),
+        Producto("Pantalon Jean", "Ropa", 799.0, 2),
+        Producto("Tenis Deportivos", "Ropa", 1899.0, 6),
+        Producto("Martillo Truper", "Ferreteria", 180.0, 20),
+        Producto("Destornillador", "Ferreteria", 85.0, 0),
+        Producto("Cinta Aislar", null, 45.0, 50),
+        Producto("Llavero Multiusos", null, 120.0, 4),
+        Producto("Paquete Pilas AA", "Electronica", 250.0, 14),
+        Producto("Almohada Memory Foam", null, 650.0, 0)
+    )
 
-        // Instanciar el validador
-        val validador = ValidadorTelefonos()
+    fun generarReporteCompleto() {
+        println("==========================================================================")
+        println("                REPORTE FINAL: SMART INVENTORY ANALYZER                   ")
+        println("==========================================================================")
 
-        // BANCO DE PRUEBAS AUTOMATIZADO (Resultados en la pestaña Logcat)
-        val casosDePrueba = listOf(
-            "Parentesis y guiones LADA 3" to "(664) 123-4567",
-            "Parentesis y guiones LADA 2" to "(55) 1234-5678",
-            "Espacios como separadores"   to "33 1234 5678",
-            "Sin separadores (10 digitos)" to "9991234567",
-            "LADA invalida (99)"          to "99 1234 5678",
-            "LADA invalida (000)"         to "(000) 123-4567",
-            "Menos de 10 digitos"         to "55 123 456",
-            "Mas de 10 digitos"           to "55 1234 56789",
-            "Contiene letras"             to "(55) 123A-5678",
-            "Parentesis sin cerrar"       to "(55 1234-5678",
-            "Numero vacio"                to "",
-            "Numero nulo"                 to null
-        )
-
-        Log.d("ValidadorTel", "--- INICIANDO PRUEBAS DESDE ANDROID STUDIO ---")
-
-        for ((escenario, entrada) in casosDePrueba) {
-            val res = validador.validarTelefonoMexicano(entrada)
-            Log.d("ValidadorTel", "Caso: $escenario | Entrada: '${entrada ?: "[NULL]"}' | Valido: ${if (res.isValid) "SI" else "NO"} | Tipo: ${res.type} | Msg: ${res.message}")
+        println("\n--- LISTADO COMPLETO DE PRODUCTOS ---")
+        println(String.format("%-22s | %-15s | %-10s | %-10s", "Nombre", "Categoria", "Precio", "Existencia"))
+        println("-".repeat(65))
+        productos.forEach { prod ->
+            val catTexto = prod.categoria ?: "[SIN CATEGORIA]"
+            println(String.format("%-22s | %-15s | $%-9.2f | %-10d", prod.nombre, catTexto, prod.precio, prod.existencia))
         }
+
+        println("\n--- CLASIFICACION POR RANGO DE PRECIOS ---")
+        val economicos = productos.filter { it.precio < 500 }
+        val intermedios = productos.filter { it.precio in 500.0..2000.0 }
+        val premium = productos.filter { it.precio > 2000 }
+        println("Economicos (< $500): ${economicos.size} productos")
+        println("Intermedios ($500 - $2000): ${intermedios.size} productos")
+        println("Premium (> $2000): ${premium.size} productos")
+
+        println("\n--- PRODUCTOS AGOTADOS ---")
+        val agotados = productos.filter { it.existencia == 0 }
+        if (agotados.isEmpty()) println("Ninguno") else agotados.forEach { println("- ${it.nombre}") }
+
+        println("\n--- PRODUCTOS CON INVENTARIO BAJO ---")
+        val bajo = productos.filter { it.existencia in 1..3 }
+        if (bajo.isEmpty()) println("Ninguno") else bajo.forEach { println("- ${it.nombre} (${it.existencia} uds)") }
+
+        println("\n--- AGRUPACION POR CATEGORIA ---")
+        val agrupados = productos.groupBy { it.categoria }
+        agrupados.forEach { (categoria, lista) ->
+            println(" * ${categoria ?: "SIN CATEGORIA"} (${lista.size} productos):")
+            lista.forEach { println("   -> ${it.nombre} ($${it.precio})") }
+        }
+
+        val valorTotal = productos.sumOf { it.precio * it.existencia }
+        val promedio = productos.map { it.precio }.average()
+        val caro = productos.maxByOrNull { it.precio }
+        val menosStock = productos.minByOrNull { it.existencia }
+
+        println("\n==========================================================================")
+        println("                          ESTADISTICAS GENERALES                          ")
+        println("==========================================================================")
+        println(String.format("Valor Total del Inventario : $%.2f", valorTotal))
+        println(String.format("Precio Promedio del Catalogo: $%.2f", promedio))
+        println("Producto mas Caro           : ${caro?.nombre} ($${caro?.precio})")
+        println("Producto con Menor Stock    : ${menosStock?.nombre} (${menosStock?.existencia} uds)")
     }
 }
 
-// 2. MODELO DE RESPUESTA
-data class ResultadoValidacion(
-    val isValid: Boolean,
-    val type: String,
-    val digits: String,
-    val message: String
-)
+// 3. ACTIVIDAD PRINCIPAL MÓVIL (Usa ComponentActivity nativa de Compose)
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-// 3. CLASE VALIDADORA CON REGEX
-class ValidadorTelefonos {
+        // Ejecuta el analizador automáticamente en la consola al iniciar la App
+        val analyzer = InventarioAnalyzer()
+        analyzer.generarReporteCompleto()
 
-    private val regexFormato = Regex("^(\\(\\d{2,3}\\)|\\d{2,3})[- ]?\\d{3,4}[- ]?\\d{4}$|^\\d{10}$")
-    private val regexLadas = Regex("^(664|55|33|81|222|999|477)\\d+")
-    private val regexFijos = Regex("^(55|33|81)\\d+")
-
-    fun validarTelefonoMexicano(numero: String?): ResultadoValidacion {
-        if (numero.isNullOrEmpty()) {
-            return ResultadoValidacion(false, "N/A", "", "Error: Numero vacio o nulo")
+        setContent {
+            MaterialTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Text(text = "Proyecto del Inventario Iniciado. Revisa la pestaña 'Logcat' abajo.")
+                }
+            }
         }
-
-        if (!numero.matches(regexFormato)) {
-            return ResultadoValidacion(false, "Invalido", "", "Error: Estructura incorrecta o letras")
-        }
-
-        val digitosPuros = numero.replace(Regex("\\D"), "")
-
-        if (digitosPuros.length != 10) {
-            return ResultadoValidacion(false, "Invalido", digitosPuros, "Error: No tiene 10 digitos")
-        }
-
-        if (!digitosPuros.matches(regexLadas)) {
-            return ResultadoValidacion(false, "Invalido", digitosPuros, "Error: LADA no autorizada")
-        }
-
-        val tipo = if (digitosPuros.matches(regexFijos)) "Fijo" else "Movil"
-
-        return ResultadoValidacion(true, tipo, digitosPuros, "Numero valido")
     }
 }
